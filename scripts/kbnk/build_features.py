@@ -9,12 +9,13 @@ Usage:
     # Baseline (no DTZ — same as original):
     python scripts/kbnk/build_features.py
 
-    # Intervention (adds DTZ column — requires .rtbz files):
+    # Adds a DTZ column (requires .rtbz files):
     python scripts/kbnk/build_features.py --with-dtz
 
-The --with-dtz flag is the single toggle that separates the baseline from the
-faithfulness-decomposition intervention. Both code paths share the same
-feature extraction logic; only the DTZ probing pass differs.
+DTZ comes from the same oracle as the labels, so a model trained on it is
+leaking the answer (see the README's "Leakage and oracle hygiene"). The flag
+exists only to reproduce the leakage example in paper/decomposition.md
+(Section 3.2); no other script reads features_dtz.csv.
 
 Output:
     Baseline  → data/processed/kbnk/features.csv

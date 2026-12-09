@@ -25,13 +25,18 @@ Cursed / blessed positions are identified from Syzygy's WDL GRANULARITY (the ±1
 codes that the current pipeline normalises away). This is a LABEL PROPERTY of the
 error set, not a feature added to the model. DTZ never enters as a predictor.
 
-Expected cross-endgame gradient (the real causal test):
+Expected cross-endgame gradient (written before the runs):
   KBNK — 50-move rule manufactures many cursed wins → high cursed share
   KPK  — long pawn endings create some cursed positions → intermediate
-  KRK  — draws are stalemate only, no 50-move mechanism → near-zero cursed share
+  KRK  — no 50-move mechanism (draws come from rook captures and stalemate)
+         → near-zero cursed share
 
 A real causal mechanism produces a gradient. A flat ceiling at 1.000 across all
-three is leakage. The gradient is the finding.
+three is leakage.
+
+Result: there are no cursed or blessed positions in any of the three endgames
+(see count_cursed.py), so the cursed share is 0 everywhere and there is no
+gradient to test.
 
 Whatever draw-boundary errors remain after removing the cursed/blessed set are
 genuine intrinsic-geometry errors — positions the model gets wrong even though
@@ -45,7 +50,10 @@ GATE NUMBERS
  4. Cursed/blessed share of draw-boundary errors (full dataset, label analysis)
  5. Genuine geometric residual count (draw-boundary errors NOT cursed/blessed)
  6. KRK cursed share (expected ≈ 0; the placebo control)
- 7. Draw-boundary rate vs empirical Monte Carlo null (p-value)
+ 7. Draw-boundary rate vs empirical Monte Carlo null (p-value). This cannot
+    separate geometry from the labels: every win has White to move and every
+    loss has Black to move, so a tree that splits on side to move never
+    confuses them.
  8. Is KBNK cursed share >> KRK cursed share? (gradient test, y/n + difference)
 
 SCOPE: static features + decision tree only. No NN. No 7-piece endgames.
@@ -88,11 +96,13 @@ ENDGAME_CFG: dict[str, dict] = {
         "features_csv": "data/processed/krk/features.csv",
         "model_base":   "logs/krk_classifier",
         "output_base":  "logs/krk_faithfulness",
+        "fen_csv":      "data/raw/krk/full.csv",
     },
     "kpk": {
         "features_csv": "data/processed/kpk/features.csv",
-        "model_base":   "logs/kpk",
+        "model_base":   "logs/kpk_classifier",
         "output_base":  "logs/kpk_faithfulness",
+        "fen_csv":      "data/processed/kpk/full.csv",
     },
 }
 
@@ -125,8 +135,8 @@ def load_baseline(cfg: dict) -> tuple:
 # Raw WDL probing  (±2, ±1, 0 — NOT normalised)
 #
 # probe_wdl returns:
-#   2  — clean win  (forced, ≤50 half-moves to zeroing)
-#   1  — cursed win (forced but takes >50 half-moves; draw under 50-move rule)
+#   2  — clean win  (forced, ≤100 half-moves to zeroing)
+#   1  — cursed win (forced but takes >100 half-moves; draw under 50-move rule)
 #   0  — draw
 #  -1  — blessed loss (losing but can claim draw under 50-move rule)
 #  -2  — clean loss
@@ -526,9 +536,21 @@ def run(endgame: str, syzygy_path: str = SYZYGY_PATH) -> dict:
 
     # ── Probe RAW WDL  (±1 granularity — label property, NOT a feature) ───
     print(f"[{endgame.upper()}] Probing raw WDL (±1 granularity)...")
-    if "fen" not in df.columns:
+    if "fen" in df.columns:
+        fens = df["fen"]
+    elif "fen_csv" in cfg:
+        # KRK and KPK features have no FEN column; their rows follow full.csv.
+        full = pd.read_csv(cfg["fen_csv"], usecols=["fen"])
+        if len(full) != len(df):
+            raise ValueError(f"{cfg['fen_csv']} has {len(full):,} rows, features have {len(df):,}")
+        fens = full["fen"]
+        if "turn" in df.columns:
+            white = fens.str.split().str[1].eq("w").astype(int).to_numpy()
+            if not (white == df["turn"].to_numpy()).all():
+                raise ValueError(f"{cfg['fen_csv']} rows do not line up with the features")
+    else:
         raise ValueError("No 'fen' column — cannot probe raw WDL.")
-    raw_wdl = probe_raw_wdl_parallel(df["fen"].tolist(), syzygy_path=syzygy_path)
+    raw_wdl = probe_raw_wdl_parallel(fens.tolist(), syzygy_path=syzygy_path)
     n_cursed = int(((raw_wdl == 1) | (raw_wdl == -1)).sum())
     print(f"  Cursed wins   (raw= 1): {(raw_wdl == 1).sum():,}")
     print(f"  Blessed losses(raw=-1): {(raw_wdl == -1).sum():,}")

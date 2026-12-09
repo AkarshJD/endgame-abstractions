@@ -1,5 +1,5 @@
 """Count cursed-win (raw WDL=1) and blessed-loss (raw WDL=-1) positions
-in the full KBNK dataset. Reports exact count and population base rate."""
+in the full KBNK, KRK or KPK dataset. Reports exact count and population base rate."""
 
 import chess
 import chess.syzygy
@@ -13,7 +13,7 @@ SYZYGY = "storage/syzygy/3_4_5"
 RAW_CSVS = {
     "kbnk": "data/raw/kbnk/full.csv",
     "krk":  "data/raw/krk/full.csv",
-    "kpk":  "data/raw/kpk/full.csv",
+    "kpk":  "data/processed/kpk/full.csv",
 }
 
 
@@ -65,7 +65,7 @@ def main():
         -1: "Blessed loss (clock-dependent)",
         -2: "Clean loss",
     }
-    print("\n=== KBNK Full Dataset WDL Distribution ===")
+    print(f"\n=== {args.endgame.upper()} Full Dataset WDL Distribution ===")
     for v in [2, 1, 0, -1, -2]:
         n = totals.get(v, 0)
         print(f"  {v:+d}  {labels[v]:38s}: {n:>10,}  ({n / N * 100:.6f}%)")
