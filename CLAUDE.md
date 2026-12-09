@@ -5,15 +5,18 @@ Decision tree classifiers trained on geometric features to predict chess endgame
 
 ## Results so far
 
-| Endgame | Positions | Depth | Leaves | Accuracy | Key finding |
-|---|---|---|---|---|---|
-| KRK | ~900K | 5 | 8 | 99.983% | 8 rules describe entire endgame |
-| KBBK | 11.9M | 16 | 72 | 99.956% | Root = `bishops_same_color` (insufficient material) |
-| KPK | ~331K | 16 | 548 | ~99.9% | Promotion explodes complexity 68× vs KRK |
-| KBNK | 24.5M | 24 | 770 | 99.540% | 50-move rule creates boundary geometry can't cross |
-| KNNK | 12.5M | 8 | 15 | 99.994% | 736 non-draws in 12.5M — theoretical draw proven by ML |
+| Endgame | Positions | Depth | Leaves | Test accuracy | Side to move only | Note |
+|---|---|---|---|---|---|---|
+| KRK | 399K | 5 | 8 | 99.98% | 94.43% | Every White-to-move position is a win |
+| KBBK | 11.9M | 16 | 72 | 99.95% | 55.26% | Root = `bishops_same_color` (insufficient material) |
+| KPK | 331K | 15 | 538 | 98.01% | 67.17% | 93.96% on held-out a/b files, mostly from features that are not left-right symmetric |
+| KBNK | 24.5M | 24 | 770 | 99.51% | 89.70% | 50-move rule ruled out as the cause of errors |
+| KNNK | 12.6M | 8 | 15 | 99.99% | 99.99% | Tree predicts draw everywhere; no result yet |
 
-All misclassifications in every endgame involve the DRAW class. Zero WIN↔LOSS errors.
+Test accuracy is on a random 20% split from each `train_classifier.py`; KBBK,
+KBNK and KNNK use a 2M sample. Zero Win↔Loss errors follows from the labels (WDL
+is from the side to move and the lone king never wins), not from geometry.
+Only KNNK and KBBK have `run_pipeline.sh`.
 
 ## Stack
 
@@ -30,7 +33,7 @@ scripts/{endgame}/
     build_features.py  — extract geometric features, save features CSV
     train_classifier.py — train DecisionTree, save model + tree.txt + metrics
     validate.py        — accuracy per class, misclassified FEN positions
-    run_pipeline.sh    — runs all 4 steps in order
+    run_pipeline.sh    — runs all 4 steps in order (KNNK and KBBK only)
 
 src/endgame/features/
     krk_geom.py        — KRK geometric features
