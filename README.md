@@ -235,6 +235,35 @@ python scripts/kpk/compression_analysis.py      # compression ratio vs raw table
 - 2M-position sample for 4-piece endgames — full 24.5M would OOM at 16GB.
 - Symmetric pieces enumerated with `p1 < p2` to avoid duplicates.
 
+## Faithfulness decomposition (draft)
+
+Work in progress; the write-up is in `paper/`, a draft with `[RESULT: ...]`
+placeholders. It asks why DRAW recall is lower than WIN and LOSS recall, and
+tests two explanations:
+
+- **The 50-move rule.** Positions that are wins only if the 50-move rule is
+  ignored (cursed wins, raw Syzygy WDL ±1) depend on the move clock, which the
+  features cannot see. There are none: every position in KBNK (all 24.5M), KRK
+  and KPK probes as a clean win, draw or loss. In a random sample of KBBKN,
+  where such positions do exist, the probe finds them (one-off check).
+- **Model capacity.** On KBNK (5-fold CV), a random forest with the same
+  `min_samples_leaf=50` raises DRAW recall from 97.24% to 97.88% but lowers LOSS
+  recall from 99.54% to 99.03%. A single tree with `min_samples_leaf=1` raises
+  DRAW recall to 97.81% without lowering LOSS recall. On KPK that tree removes
+  97% of the errors (one-off check). So part of the gap is the leaf-size limit; how much of the
+  rest is the features is open.
+
+```bash
+python scripts/analysis/count_cursed.py --endgame kbnk           # also krk, kpk
+python scripts/analysis/fidelity_decomposition.py --endgame kbnk # also krk, kpk
+python scripts/analysis/rf_boundary_test.py                      # KBNK: trees vs random forest
+python scripts/analysis/count_cursed_kbbkn.py --scout            # KBBKN; slow
+```
+
+`scripts/kbnk/build_features.py --with-dtz` adds DTZ as a feature. That is
+leakage (see *Leakage and oracle hygiene*); it is kept only to reproduce the
+example in `paper/decomposition.md`, Section 3.2.
+
 ## Acknowledgments
 
 This project uses [Syzygy endgame tablebases](https://github.com/syzygy1/tb) by
