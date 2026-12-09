@@ -9,7 +9,7 @@ Decision tree classifiers trained on geometric features to predict chess endgame
 |---|---|---|---|---|---|---|
 | KRK | 399K | 5 | 8 | 99.98% | 94.43% | Every White-to-move position is a win |
 | KBBK | 11.9M | 16 | 72 | 99.95% | 55.26% | Root = `bishops_same_color` (insufficient material) |
-| KPK | 331K | 15 | 538 | 98.01% | 67.17% | 93.96% on held-out a/b files, mostly from features that are not left-right symmetric |
+| KPK | 331K | 15 | 540 | 98.03% | 67.17% | 93.9–95.8% on held-out a/b files depending on the tree seed, mostly from features that are not left-right symmetric |
 | KBNK | 24.5M | 24 | 770 | 99.51% | 89.70% | 50-move rule ruled out as the cause of errors |
 | KNNK | 12.6M | 8 | 15 | 99.99% | 99.99% | Tree predicts draw everywhere; no result yet |
 

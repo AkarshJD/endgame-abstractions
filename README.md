@@ -59,7 +59,7 @@ model. Two properties make it worth stating rather than asserting:
 |---|---|---|---|---|---|
 | KRK  | 399K   | 5  | 8   | 99.98% | 94.43% |
 | KBBK | 11.9M† | 16 | 72  | 99.95% | 55.26% |
-| KPK  | 331K   | 15 | 538 | 98.01% | 67.17% |
+| KPK  | 331K   | 15 | 540 | 98.03% | 67.17% |
 | KBNK | 24.5M† | 24 | 770 | 99.51% | 89.70% |
 | KNNK | 12.6M† | 8  | 15  | 99.99% | 99.99% |
 
@@ -87,18 +87,23 @@ Per-endgame notes:
 - **KBBK** — root split is `bishops_same_color`, a material fact (same-colored
   bishops cannot force mate) outweighing tempo. Reassuring that the tree's primary
   split is structurally correct.
-- **KPK** — 538 leaves, about 67× more than KRK. Holding out every a- and
-  b-file pawn instead (train on files c–h) gives 93.96%. Those positions mirror
-  g- and h-file ones the tree did train on, so most of the drop comes from
-  features that are not left-right symmetric (such as `pawn_file`): in a one-off
-  check, dropping the five of them gives 97.71%. The engineered
-  `wk_dist_to_nearest_key` feature (White king's distance to the nearest key square,
-  approximated as the squares two ranks ahead of the pawn) ranks fifth. The tree
-  *uses* it; this is **not** evidence that key squares emerge from board geometry,
-  only that a feature already encoding them is discriminative. Earlier versions of
-  this note described `e2_bk_p` (ranked fourth) as the rule of the square. It is the
-  squared distance between the Black king and the pawn; no KPK feature encodes the
-  rule of the square.
+- **KPK** — 540 leaves, 67.5× as many as KRK. Holding out every a- and b-file
+  pawn instead (train on files c–h) gives 93.9–95.8%, depending only on how the
+  tree breaks ties between equally good splits (20 seeds; the script's seed gives
+  95.64%). Those positions mirror g- and h-file ones the tree did train on, so most
+  of the drop comes from features that are not left-right symmetric (such as
+  `pawn_file`): in a one-off check, dropping the five of them gives 97.67% for
+  every seed. The engineered `wk_dist_to_nearest_key` feature (White king's distance
+  to the nearest key square, approximated as the squares two ranks ahead of the
+  pawn) ranks third to sixth in importance, depending on the seed. The tree *uses*
+  it; this is **not** evidence that key squares emerge from board geometry, only
+  that a feature already encoding them is discriminative. Earlier versions of this
+  note described `e2_bk_p` (also third to sixth) as the rule of the square. It is
+  the squared distance between the Black king and the pawn; no KPK feature encodes
+  the rule of the square. Three opposition features used to have their parity
+  backwards. With it corrected, dropping all five opposition features still makes no
+  measurable difference (98.03% either way; one-off check). That describes this tree
+  and feature set, not whether opposition matters in KPK.
 - **KBNK** — the named `bk_in_wrong_corner` / `bk_near_wrong_corner` features carry
   zero importance; the tree relies on raw distances instead. A case where a
   human-named concept was *not* what the tree found useful, which is worth reporting
