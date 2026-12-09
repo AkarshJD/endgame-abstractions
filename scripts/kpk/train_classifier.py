@@ -5,7 +5,8 @@ Same setup as the other endgames' train_classifier.py (random 20% test split,
 min_samples_leaf=50, no depth limit), so the results table compares like with
 like. It also reports a pawn-file holdout: train on pawns on files c-h, test
 on files a and b. Files a and b mirror h and g, which stay in training, so the
-holdout mostly shows how left-right symmetric the features are.
+holdout mostly shows how left-right symmetric the features are. Its accuracy also
+moves by about 2 points with random_state (ties between equally good splits).
 
 Usage:
     python scripts/kpk/train_classifier.py

@@ -212,10 +212,11 @@ def extract_kpk_features(board: chess.Board):
     # New non-leaky features
     # =======================
 
-    features["rank_opposition_parity"] = int((rank_gap % 2 == 1) and (file_gap == 0))
-    features["file_opposition_parity"] = int((file_gap % 2 == 1) and (rank_gap == 0))
+    # Opposition: an odd number of squares between the kings, so an even gap.
+    features["rank_opposition_parity"] = int((rank_gap % 2 == 0) and (file_gap == 0))
+    features["file_opposition_parity"] = int((file_gap % 2 == 0) and (rank_gap == 0))
     features["direct_opposition"] = int((d_wk_bk == 2) and (rank_gap == 0 or file_gap == 0))
-    features["diagonal_opposition"] = int((rank_gap == file_gap) and (d_wk_bk > 1) and ((d_wk_bk - 1) % 2 == 0))
+    features["diagonal_opposition"] = int((rank_gap == file_gap) and (d_wk_bk % 2 == 0))
 
     ks = set(key_squares_for_white_pawn(pawn))
     features["wk_controls_key_square"] = int(wk in ks)

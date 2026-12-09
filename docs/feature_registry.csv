@@ -42,10 +42,10 @@ f0042,bk_in_corner,boundary_state,False,BK,board_topology,"dist_to_edge(bk) == 0
 f0043,rook_protected,coordination,False,"WK,WR",proximity,"chebyshev(wk, rook) == 1",Whether the rook is protected by the White King.,2
 f0044,bk_corner_distance,distance,False,BK,board_topology,min_distance_to_corner(bk),Chebyshev distance from Black King to nearest corner.,2
 
-f0045,rank_opposition_parity,parity,False,"WK,BK",rank_parity,"(rank_gap % 2 == 1) AND file_gap == 0","Kings on same file with odd separation (distant/direct opposition candidate).",2
-f0046,file_opposition_parity,parity,False,"WK,BK",file_parity,"(file_gap % 2 == 1) AND rank_gap == 0","Kings on same rank with odd separation.",2
+f0045,rank_opposition_parity,parity,False,"WK,BK",rank_parity,"(rank_gap % 2 == 0) AND file_gap == 0","Kings on same file with an odd number of squares between them (distant/direct opposition candidate).",2
+f0046,file_opposition_parity,parity,False,"WK,BK",file_parity,"(file_gap % 2 == 0) AND rank_gap == 0","Kings on same rank with an odd number of squares between them.",2
 f0047,direct_opposition,structure,False,"WK,BK",linear_structure,"(chebyshev(wk,bk)==2) AND (rank_gap==0 OR file_gap==0)","Kings separated by one square on same rank or file.",2
-f0048,diagonal_opposition,structure,False,"WK,BK",diagonal_structure,"(abs(rank_gap)==abs(file_gap)) AND (chebyshev(wk,bk)>1) AND ((chebyshev(wk,bk)-1)%2==0)","Kings aligned diagonally with parity enabling future direct opposition.",2
+f0048,diagonal_opposition,structure,False,"WK,BK",diagonal_structure,"(abs(rank_gap)==abs(file_gap)) AND (chebyshev(wk,bk)%2==0)","Kings on same diagonal with an odd number of squares between them, enabling future direct opposition.",2
 
 f0049,wk_controls_key_square,control,False,"WK,P",pawn_theory,"wk in key_squares(pawn)","White king occupies a key square relative to the pawn.",2
 f0050,bk_controls_promotion_square,control,False,"BK,P",pawn_theory,"bk in promotion_square_zone(pawn)","Black king controls or occupies promotion path square.",2
