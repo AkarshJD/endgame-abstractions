@@ -1,7 +1,8 @@
 # Faithfulness Decomposition — Paper Workspace
 
 **Branch:** `faithfulness-decomposition`
-**Status:** Experiment v2 complete. RF learnable test running. Paper skeleton in progress.
+**Status:** Draft. Cursed-position counts and the KBNK random-forest comparison
+are done; the KRK and KPK cross-validation results are not written up yet.
 
 ---
 
@@ -16,8 +17,9 @@ this attribution can be made causally exact. We train decision tree classifiers
 on geometric features to predict Win/Draw/Loss (WDL) without look-ahead search,
 and ask: where does the model fail, and what causes those failures?
 
-**Prior finding:** >99.5% per-class recall on WIN and LOSS; ~97.4% on DRAW.
-Every misclassification involves the Draw boundary — zero Win↔Loss errors.
+**Prior finding (KBNK, 5-fold CV):** 99.97% recall on WIN, 99.54% on LOSS,
+97.24% on DRAW. Every misclassification involves a draw, but that follows from
+the labels: Syzygy WDL is scored from the side to move and the lone king can never win: every win has White to move and every loss has Black to move, so a tree that splits on side to move cannot confuse them.
 
 **This paper asks:** What causes the draw-boundary gap?
 
@@ -38,7 +40,7 @@ Every misclassification involves the Draw boundary — zero Win↔Loss errors.
    many land on cursed positions (raw WDL = ±1)? If many: the 50-move clock
    caused them. If zero: all errors are geometric.
 
-4. **RF learnable test** (in progress) — train RandomForestClassifier on the
+4. **RF learnable test** (done for KBNK) — train RandomForestClassifier on the
    same geometric features under matched-pair CV. If DRAW recall improves
    substantially: errors were model-class artifacts (decision tree underfitting).
    If recall stays flat: the boundary is intrinsically hard.
@@ -65,19 +67,19 @@ All draw-boundary errors are geometric. The clock hypothesis is falsified.
 
 ---
 
-## Outcomes (pending RF result)
+## RF result (KBNK, 5-fold CV)
 
-**If RF DRAW recall >> DT DRAW recall (delta > ~0.01):**
-> Boundary errors are model-class artifacts. The decision tree with
-> `min_samples_leaf=50` underfits the draw-boundary geometry. The real
-> contribution is the method for ruling out excluded-information failure
-> and diagnosing representational underfitting using a ground-truth oracle.
+| Model | WIN | DRAW | LOSS |
+|---|---|---|---|
+| DecisionTree, `min_samples_leaf=50` | 0.9997 | 0.9724 | 0.9954 |
+| RandomForest, `min_samples_leaf=50` | 0.9998 | 0.9788 | 0.9903 |
+| DecisionTree, `min_samples_leaf=1`  | 0.9995 | 0.9781 | 0.9956 |
 
-**If RF DRAW recall ≈ DT DRAW recall (delta < ~0.003):**
-> Boundary errors are intrinsically geometric. Even a much stronger model
-> class cannot learn them from the same features. This is the oracle-grounded
-> measurement of where static pattern recognition ends. The natural next step
-> is feature expansion or neural representation — not model class.
+The forest's DRAW gain comes with a LOSS loss; the unconstrained tree's does
+not. About half of the baseline tree's DRAW errors are shared with either model.
+In KPK the unconstrained tree removes 97% of the baseline's errors. So part of
+the draw-boundary gap is the leaf-size limit. Whether the rest of the KBNK gap
+is the features or the 2M-position sample is open.
 
 ---
 
@@ -86,9 +88,9 @@ All draw-boundary errors are geometric. The clock hypothesis is falsified.
 | Endgame | Role | Draw mechanism |
 |---|---|---|
 | KBNK | Primary | Bishop-knight mating geometry; 50-move rule ruled out |
-| KRK  | Replication | Stalemate only; no 50-move-rule involvement |
+| KRK  | Replication | Rook capture or stalemate; no 50-move-rule involvement |
 | KPK  | Replication | Pawn blockade / king opposition; DTZ max 20 |
-| KNNK | **Excluded** | 736 non-draws in 12.5M — per-class fidelity undefined at this imbalance |
+| KNNK | **Excluded** | 736 non-draws in 12.6M — per-class fidelity undefined at this imbalance |
 
 ---
 
@@ -102,12 +104,11 @@ paper/
 ├── decomposition.md    — baseline → leakage exhibit → cursed enumeration → RF test
 ├── discussion.md       — method generality; leakage detection; open questions
 └── figures/
-    ├── fidelity_bar_{endgame}.png     — per-class fidelity (baseline)
-    └── draw_boundary_errors.png       — error analysis plots
+    └── fidelity_bar_{endgame}.png     — per-class fidelity (baseline)
 ```
 
 `[RESULT: ...]` placeholders in `.md` files = not yet confirmed.
-Do not fill them until the RF test completes.
+Do not fill them until the KRK and KPK runs are confirmed.
 
 ---
 

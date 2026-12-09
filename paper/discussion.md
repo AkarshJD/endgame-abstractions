@@ -4,9 +4,9 @@
 
 Three things are confirmed regardless of the RF test outcome:
 
-1. **The draw-boundary pattern is real and concentrated.** Per-class recall
-   drops sharply at DRAW; WIN and LOSS are near-perfect. This is not an artifact
-   of ordinal label structure.
+1. **DRAW recall is lower than WIN and LOSS recall.** WIN and LOSS are
+   near-perfect. That every error involves a draw follows from the labels
+   (Section 3.1); the lower DRAW recall is what needs explaining.
 
 2. **The 50-move-rule hypothesis is falsified.** Zero cursed/blessed positions
    exist in KBNK (24.5M), KRK (399K), or KPK (331K). The clock is structurally
@@ -30,24 +30,21 @@ The leakage signature generalises. An excluded-information test is circular if:
 
 Cross-endgame coherence is the diagnostic: if the share is uniformly high across
 endgames where the hypothesised mechanism has different structural roles, the
-result is leakage, not a finding. KRK draws arise from stalemate, not the
-50-move rule — a valid excluded-information test would show a lower share for KRK
+result is leakage, not a finding. KRK draws arise from rook captures and
+stalemate, not the 50-move rule — a valid excluded-information test would show a lower share for KRK
 than for KBNK. The flat 1.000 across all three reveals the circular reference.
 
 ## What the RF Test Tells Us
 
 A RandomForest (200 trees, matched CV) improves DRAW recall by +0.0064 while
-simultaneously degrading LOSS recall by −0.0051. The coupled trade-off is
-diagnostic: RF shifts its probability mass toward DRAW predictions broadly,
-catching some true DRAW positions at the cost of LOSS precision. This is not
-evidence that the draw boundary is learnable — a genuinely learnable boundary
-would yield DRAW improvement without LOSS degradation.
-
-Approximately 75% of draw-boundary errors are common to both classifiers.
-These errors are intrinsic to the geometric feature representation: they cannot
-be resolved by increasing model expressiveness while holding features fixed.
-The natural follow-up is feature expansion — richer geometric encodings,
-or a neural representation trained directly from board state.
+LOSS recall drops by −0.0051, which on its own looks like a shift towards
+predicting DRAW. But a single tree without the leaf-size limit improves DRAW
+recall by +0.0058 with no LOSS loss, so part of the gap is the
+`min_samples_leaf=50` constraint rather than the features. About half of the
+baseline's DRAW errors are shared with either model. In KPK, the unconstrained
+tree removes 97% of them. Whether the remaining KBNK errors come from the
+features or from training on a 2M-position sample is open; training on more of
+the 24.5M positions would separate the two.
 
 ## Connection to the Broader Research Programme
 
@@ -81,14 +78,16 @@ case the errors were not intrinsic but representational. Testing this is left fo
 future work.
 
 **Three endgames.** The cross-endgame replication uses three small endgames with
-similar null-cursed results. Endgames where cursed positions genuinely exist
-(certain 6- or 7-piece configurations) would provide the positive control the
-current study lacks.
+similar null-cursed results. Five-piece endgames such as KBBKN do have cursed
+positions: in a random sample (one-off check), `probe_wdl` returned +1 and −1 for positions
+with DTZ 103 and −116, so the probe detects them. Running the full pipeline on
+such an endgame, as a positive control, is still to do.
 
 ## Future Work
 
 1. **Positive control endgame.** Find a tablebase endgame with a known non-zero
-   cursed-position population and run the same pipeline. A valid excluded-
+   cursed-position population (KBBKN; see `count_cursed_kbbkn.py`) and run the
+   same pipeline. A valid excluded-
    information test should show non-zero cursed share in errors for that endgame.
    This would confirm the method produces true positives, not just true negatives.
 
@@ -107,12 +106,7 @@ The 50-move-rule hypothesis is falsified by full enumeration: zero cursed or
 blessed positions exist across KBNK (24.5M), KRK (399K), and KPK (331K).
 All draw-boundary errors are geometric.
 
-A matched-pair RF comparison rules out model-class underfitting as the primary
-cause: 75% of draw-boundary errors persist under a stronger learner, and the
-modest +0.64% DRAW improvement is coupled with −0.51% LOSS degradation,
-indicating a calibration shift rather than boundary learning.
-
-The draw-boundary geometry contains structural patterns that resist static
-geometric representation. The correct next step is feature expansion — not
-a stronger model class on the same features, but a richer view of the board
-that might encode what the current feature set approximates imprecisely.
+Model capacity explains part of the rest. In KPK, a tree without the
+leaf-size limit removes 97% of the baseline's errors. In KBNK, it or a random
+forest removes about half of the DRAW errors; whether the remaining ~2.2% reflect
+the features or the 2M-position training sample is the open question.

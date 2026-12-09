@@ -20,8 +20,8 @@ sources that the XAI literature routinely conflates:
    information. Look-ahead search or a richer model class is required; the
    features themselves are insufficient.
 
-Separating these two mechanisms in real domains is impossible: there is no oracle
-to compare against. A chess endgame tablebase is a perfect oracle. It provides
+Separating these two mechanisms in real domains is rarely possible: there is
+no oracle to compare against. A chess endgame tablebase is a perfect oracle. It provides
 ground-truth outcomes for every legal position, making causal attribution of
 fidelity failure tractable.
 
@@ -34,12 +34,11 @@ to move.
 
 We train decision tree classifiers on hand-engineered geometric features — piece
 distances, corner proximity, spatial parity — to predict WDL (Win/Draw/Loss)
-without look-ahead search. Prior work established that static geometric features
-achieve >99.5% per-class recall (fidelity) on WIN and LOSS, while DRAW fidelity
-falls to approximately 97.4% [CITE: self]. All misclassifications occur at the
-Draw boundary — zero Win↔Loss errors across every endgame tested. This is a
-striking empirical pattern. The present paper asks: what causes the draw-boundary
-gap?
+without look-ahead search. In KBNK, static geometric features reach 99.97%
+per-class recall (fidelity) on WIN and 99.54% on LOSS, but 97.24% on DRAW. Every
+misclassification involves a draw. That part is not a finding: Syzygy WDL is scored from the side to move and the lone king can never win: every win has White to move and every loss has Black to move, so a
+tree that splits on side to move cannot confuse wins with losses. The present
+paper asks why draws are harder: what causes the gap in DRAW recall?
 
 ## Why Testing the Hypothesis Carefully Is Non-Trivial
 
@@ -61,8 +60,8 @@ explicitly (Section 3.2) and propose the correct test.
 ## Contributions
 
 1. **Per-class fidelity audit.** We establish baseline per-class recall (fidelity)
-   for three endgames (KBNK, KRK, KPK) under matched-pair cross-validation,
-   confirming draw-boundary concentration and ruling out Win↔Loss errors.
+   for three endgames (KBNK, KRK, KPK) under matched-pair cross-validation.
+   (Zero Win↔Loss errors follow from the labels; Section 3.1.)
 
 2. **Leakage exhibit.** We show that adding DTZ as a model feature is a
    methodological circular reference — both WDL and DTZ are Syzygy-derived —
@@ -79,15 +78,18 @@ explicitly (Section 3.2) and propose the correct test.
    50-move-rule mechanism is structurally absent from these datasets. All
    draw-boundary errors are geometric.
 
-5. **Learnable-vs-intrinsic test.** A matched-pair Random Forest comparison
-   (200 trees, identical CV folds) shows DRAW recall improves by +0.0064 while
-   LOSS recall degrades by −0.0051. The coupled trade-off indicates a calibration
-   shift, not boundary learning. Approximately 75% of draw-boundary errors are
-   common to both classifiers and intrinsic to the geometric feature set.
+5. **Learnable-vs-intrinsic test.** On KBNK, a matched-pair Random Forest
+   (200 trees, same `min_samples_leaf=50`, identical CV folds) improves DRAW
+   recall by +0.0064 while LOSS recall drops by −0.0051. A single tree with no
+   leaf-size limit improves DRAW recall by +0.0058 without lowering LOSS recall.
+   About half of the baseline tree's DRAW errors are shared with either model.
+   In KPK, which uses every position, the unconstrained tree removes 97% of the
+   baseline's errors.
 
-The draw-boundary fidelity gap is not caused by the 50-move rule and is not
-resolved by a stronger model class. It reflects structural limits of the geometric
-feature representation at the draw boundary.
+The draw-boundary fidelity gap is not caused by the 50-move rule. In KPK most of
+it comes from the leaf-size limit rather than the features; in KBNK about half of
+it does, and whether the rest reflects the features or the 2M-position training
+sample is open.
 
 The method generalises: any domain with a perfect oracle (SAT solvers, planning
 domains with verified solutions) can apply this decomposition to audit fidelity

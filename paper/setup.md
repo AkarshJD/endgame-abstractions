@@ -13,8 +13,8 @@ values are available:
 
 The 50-move rule states that if 50 moves pass without a pawn move or capture,
 the game is drawn by claim. This interacts directly with DTZ: a position is a
-"cursed win" if the winning side requires more than 50 halfmoves to zero the
-clock — the oracle labels it Win (with optimal play from both sides and no
+"cursed win" if the winning side requires more than 100 halfmoves (50 moves)
+to zero the clock — the oracle labels it Win (with optimal play from both sides and no
 50-move claim) but in over-the-board play it is a draw.
 
 ## Primary Testbed: KBNK
@@ -33,21 +33,17 @@ hypothesis is falsified by full enumeration — see Section 3.3.
 cursed-position enumeration. For feature extraction and classifier training, 2
 million positions are subsampled while preserving the WDL distribution.
 
-**Scale:** We enumerate all legal KBNK positions (24.5 million) via Syzygy
-probing and subsample 2 million positions for feature extraction and training,
-preserving the WDL distribution.
-
 ## Replication Endgames
 
-- **KRK (King + Rook vs. King):** draws arise only via stalemate; the 50-move
-  rule plays no role. Expected: DTZ intervention has minimal effect; residual
-  errors reflect intrinsic boundary geometry only.
+- **KRK (King + Rook vs. King):** draws arise when Black can capture the rook
+  or is stalemated. DTZ never exceeds 32 halfmoves, so there are no cursed
+  positions.
 
 - **KPK (King + Pawn vs. King):** draws arise via pawn blockade and king
-  opposition; DTZ is relevant but less structurally dominant than in KBNK.
+  opposition. DTZ never exceeds 20 halfmoves, so there are no cursed positions.
 
 **KNNK is excluded from this analysis.** Only 736 non-draw positions exist in
-12.5 million — accuracy is meaningless as a headline metric, and per-class
+12.6 million — accuracy is meaningless as a headline metric, and per-class
 fidelity for Win/Loss is undefined at this imbalance. KNNK results would be
 reported separately with precision/recall on the minority class only.
 
@@ -64,9 +60,8 @@ All features are geometric, hand-engineered, and static (no look-ahead):
 | Opposition | King opposition flag, signed rank/file offsets |
 | Turn | Side to move (binary) |
 
-**DTZ is excluded by design from the baseline feature set.** The README
-explicitly states: "Only WDL files (.rtbw) are needed — this project does not
-use DTZ." This is the exclusion the intervention reverses.
+**DTZ is excluded from every model's features.** It comes from the same
+oracle as the labels, so using it as a feature leaks the answer (Section 3.2).
 
 ## Fidelity Definition
 

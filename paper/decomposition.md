@@ -10,25 +10,26 @@ retrains the classifier from scratch on the same StratifiedKFold split.
 
 | Class | Fidelity |
 |---|---|
-| WIN  | 0.9998 ± 0.0001 |
-| DRAW | 0.9744 ± 0.0012 |
-| LOSS | 0.9959 ± 0.0008 |
+| WIN  | 0.9997 ± 0.0001 |
+| DRAW | 0.9724 ± 0.0015 |
+| LOSS | 0.9954 ± 0.0001 |
 
 *Note: Fidelity = per-class recall. Overall accuracy is not reported; see
 Section 2.4 for why per-class recall is the correct metric here.*
 
 **Error localisation:** Every misclassification involves the Draw boundary.
-No Win↔Loss transitions are observed across any fold.
+No Win↔Loss transitions are observed across any fold. This follows from the
+labels, not from geometry: Syzygy WDL is scored from the side to move and the lone king can never win, so every win has White to move and every loss has Black to move. A tree that splits on side to move cannot
+confuse them.
 
-**Ordinal confound check:** Under a uniform null over the six directional
+**Ordinal null check:** Under a uniform null over the six directional
 mis-transitions (Win→Draw, Win→Loss, Draw→Win, Draw→Loss, Loss→Win, Loss→Draw),
 four involve the Draw boundary, giving an expected draw-boundary rate of
-4/6 ≈ 0.667. The empirical Monte Carlo null (2000 permutations) gives:
-
-[RESULT: draw_boundary_rate vs null — mean ± std, p-value]
-
-The draw-boundary concentration substantially exceeds the ordinal null,
-confirming this is not an artifact of ordinal label structure.
+4/6 ≈ 0.667. A permutation null (2000 permutations of the predicted labels
+within the errors) gives 0.754 for KBNK, against an observed 1.000. Neither null
+accounts for the side-to-move encoding above, so this check cannot show that the
+concentration is more than a property of the labels. What remains to explain is
+why DRAW recall is lower than WIN and LOSS recall.
 
 ---
 
@@ -58,7 +59,8 @@ different endgames produces:
 A flat ceiling at 1.000 across endgames with fundamentally different draw
 mechanisms (bishop-knight geometry vs. stalemate vs. pawn blockade) is not a
 finding — it is a leakage signal. In KRK, the 50-move rule plays no structural
-role in draws (which arise only via stalemate), yet the "share" is still 1.000.
+role in draws (which arise from rook captures and stalemate), yet the "share" is
+still 1.000.
 The result is consistent regardless of the underlying causal structure because
 the test is measuring oracle self-prediction, not information access.
 
@@ -80,12 +82,11 @@ cause is the excluded clock state.
 code directly from the tablebase (using `probe_wdl()`, not `probe_dtz()`). This
 yields ±1 or ±2 codes. Classify errors:
 
-- **Type A (cursed):** Predicted Win, oracle = Draw, raw WDL = +1 (model saw a
-  cursed win and called it Win)
-- **Type B (geometric):** Predicted Win, oracle = Draw, raw WDL = +2 (position
-  is a clean win on paper but a Draw by geometry — the model is wrong for a
-  non-clock reason)
-- **Type C (blessed):** Predicted Loss, oracle = Draw, raw WDL = −1
+- **Type A:** oracle Win, predicted Draw. Clock-dependent if raw WDL = +1
+  (a cursed win).
+- **Type B:** oracle Draw, predicted Win or Loss. Never clock-dependent.
+- **Type C:** oracle Loss, predicted Draw. Clock-dependent if raw WDL = −1
+  (a blessed loss).
 
 DTZ never enters as a model predictor at any point.
 
@@ -102,8 +103,8 @@ of what the model does.
 
 **The 50-move rule does not manifest in any of these three endgames.**
 
-The structural reason: KBNK forced wins require at most ~66 halfmoves; KRK draws
-arise from stalemate (not clock expiry); KPK pawn advances are frequent zeroing
+The structural reason: KBNK forced wins require at most ~66 halfmoves; KRK DTZ
+never exceeds 32 halfmoves; KPK pawn advances are frequent zeroing
 events, keeping DTZ ≤ 20 halfmoves. None of these reach the 100-halfmove
 threshold (50 full moves) required for a cursed position.
 
@@ -140,17 +141,29 @@ DRAW recall.
 
 **DRAW recall delta (RF − DT): +0.0064** (marginal)
 
-**Interpretation:** The DRAW improvement of +0.64% is coupled with a LOSS
-degradation of −0.51%. RF does not learn the draw boundary more precisely —
-it shifts probability estimates toward DRAW across the board, trading LOSS
-recall for DRAW recall. This is a calibration shift, not boundary learning.
-The diagnostic: if the boundary were learnable from the same features, RF would
-improve DRAW without degrading LOSS.
+**Calibration shift or boundary learning?** The DRAW improvement of +0.64% is
+coupled with a LOSS degradation of −0.51%, which could mean RF only shifts
+predictions towards DRAW. If the boundary were learnable from the same features,
+a model should improve DRAW without degrading LOSS. A single decision tree with
+no leaf-size limit (`min_samples_leaf=1`, same folds) does that:
 
-Approximately 75% of draw-boundary errors persist under the stronger model class
-(DRAW error rate decreases from 2.76% to 2.12%, with the remaining 2.12%
-common to both classifiers). These residual errors are intrinsic to the geometric
-feature representation — not to the model class.
+| Model | WIN fidelity | DRAW fidelity | LOSS fidelity |
+|---|---|---|---|
+| DecisionTree, `min_samples_leaf=1` | 0.9995 ± 0.0001 | 0.9781 ± 0.0007 | 0.9956 ± 0.0002 |
+
+DRAW recall rises by +0.0058 and LOSS recall does not fall, so part of the
+baseline's DRAW error comes from `min_samples_leaf=50`, not from the features.
+
+**Overlap.** Of the baseline tree's DRAW errors, 49% ± 3% are also made by the
+forest and 48% ± 2% by the unconstrained tree (mean ± sd over 5 folds). An
+earlier draft put this at ~75%, estimated from the two error rates; the
+measured overlap is lower.
+
+**KPK** (one-off check, same CV). With all 331,352 positions, the unconstrained tree reaches 0.9986 DRAW
+recall (baseline 0.9730) and removes 97% of the baseline tree's errors.
+
+The remaining KBNK DRAW errors (about 2.2%) cannot yet be attributed to the
+features: each fold trains on 1.6M of the 24.5M positions.
 
 ---
 
